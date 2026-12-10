@@ -29,7 +29,10 @@ body{font-family:Arial,Helvetica,sans-serif;background:#03291c;color:#fff}
 .arc{width:60vw;height:60vw;left:54%;top:14%;border:.15vw solid rgba(235,255,227,.34);border-radius:50%;box-shadow:0 0 0 .93vw rgba(0,0,0,0),0 0 0 1vw rgba(235,255,227,.15)}
 /* Plasser hele originalbildet på en felles øyelinje. Én em tilsvarer
    avstanden fra øyne til hake. Bildets høyde følger alltid originalbredden. */
-.players{font-size:8vw}
+.players{font-size:8vw;z-index:0}
+.players:after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:0;height:32%;pointer-events:none;background:linear-gradient(to bottom,rgba(1,22,16,0) 0%,rgba(1,22,16,.32) 50%,rgba(1,22,16,.88) 100%)}
+/* For nye nettbilder er ansiktets posisjon ukjent frem til bildet er målt. */
+.portrait.unmeasured{z-index:3}
 @media(min-aspect-ratio:16/9){.players{font-size:14.2vh}}
 .portrait{position:absolute;top:22%;width:0;height:0}
 .home-photo{left:59%;z-index:1}
@@ -54,7 +57,7 @@ body{font-family:Arial,Helvetica,sans-serif;background:#03291c;color:#fff}
 .portrait img[data-portrait="runar"]{width:4.953em;left:-2.514em;top:-1.136em}
 .portrait img[data-portrait="tertnes"]{width:4.703em;left:-2.116em;top:-1.132em}
 .portrait.is-mark img{left:-10vw;top:4vh;width:20vw;height:38vh;object-position:center}
-.ink{background:linear-gradient(90deg,rgba(1,24,16,.96) 0%,rgba(1,30,18,.86) 32%,rgba(2,41,25,.55) 42%,transparent 60%),linear-gradient(0deg,rgba(1,22,16,.92) 0%,rgba(1,22,16,.28) 16%,transparent 32%)}
+.ink{background:linear-gradient(90deg,rgba(1,24,16,.96) 0%,rgba(1,30,18,.86) 32%,rgba(2,41,25,.55) 42%,transparent 60%)}
 .eyebrow,.matchup,.match-info,.competition{position:absolute;z-index:3}
 .eyebrow{left:4.4%;top:8%;margin:0;color:#fff;font-size:1.48vw;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
 .eyebrow i{display:inline-block;width:2.9vw;height:.28vw;vertical-align:middle;margin-right:.9vw;background:#f4d417}
@@ -454,6 +457,7 @@ var FIL_FIXTURES = [
       var frame=/^portretter\/([a-z0-9-]+)\.webp$/.exec(path||'');
       if(frame)img.setAttribute('data-portrait',frame[1]);
       else img.removeAttribute('data-portrait');
+      box.classList.toggle('unmeasured',!!path && !mark && !frame);
       box.classList.toggle('is-mark',!!mark);
     }
     if(!path){img.hidden=true;img.removeAttribute('src');return;}
