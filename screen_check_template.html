@@ -1,0 +1,83 @@
+<!doctype html><html lang="nb"><meta charset="utf-8"><title>Kontroll av kampplakatene</title>
+<style>
+body{background:#10251d;color:#f8fff8;font:16px Arial;margin:16px}
+label{margin-right:1em}main{overflow:hidden;margin-top:12px;position:relative}
+iframe{display:block;border:0;transform-origin:top left}
+#result{white-space:pre-wrap;line-height:1.4}
+</style>
+<h1>Kontroll av kampplakatene</h1>
+<p id="result">Tester skjermformatene …</p>
+<label>Vis plakat <select id="team"><option>Herrer</option><option>Damer</option></select></label>
+<label>Nettleser <select id="mode"><option>Begrenset støtte</option><option>Vanlig</option></select></label>
+<label>Skjermflate <select id="size"><option>1920×960</option><option>1280×720</option><option>1080×1440</option></select></label>
+<main id="preview"></main>
+<script>
+const pages = /* BUNDLED_POSTERS */ null;
+const sizes = [[1920,960], [1280,720], [1080,1440]];
+const preview = document.querySelector('main');
+const result = document.querySelector('#result');
+const teams = ['herrer','damer'];
+const frames = [];
+function bounds(el){return el.getBoundingClientRect()}
+function decoded(img){return img && img.complete && img.naturalWidth > 0}
+function paintCheck(issues, ok, what){if(!ok) issues.push(what)}
+function inspect(w, team, width, height) {
+  const p=w.document.getElementById(team), issues=[];
+  const name=p.querySelector('[data-field=awayName]').textContent;
+  paintCheck(issues, name===(team==='herrer'?'ØIF Arendal':'Tertnes'), 'motstander');
+  const photos=Array.from(p.querySelectorAll('.portrait img,.crest img'));
+  paintCheck(issues, photos.length===4 && photos.every(i=>decoded(i)&&bounds(i).width>0), 'portretter eller logoer');
+  const time=bounds(p.querySelector('.start-time')), date=bounds(p.querySelector('.place-date'));
+  const gap=Math.round(date.left-time.right);
+  paintCheck(issues, gap>=width*.012, 'avstand tid/dato '+gap+' px');
+  if(team==='herrer') {
+    const scene=p.querySelector('.spruce-scene'), img=scene.querySelector('img');
+    const greeting=p.querySelector('[data-field=admission]');
+    const g=bounds(greeting), tree=bounds(scene);
+    paintCheck(issues, tree.width>width*.9 && tree.height>height*.6, 'granbar '+Math.round(tree.width)+' × '+Math.round(tree.height));
+    paintCheck(issues, decoded(img), 'fotografi med hengende ligaball');
+    if(img){
+      const b=bounds(img), x=b.left+b.width*.176, y=b.top+b.height*.623;
+      paintCheck(issues, x>0 && x<width && y>0 && y<height, 'ligaball utenfor flaten');
+    }
+    paintCheck(issues, decoded(greeting) && !greeting.hidden && g.width>width*.21 && g.top>=0 && g.right<=width && g.bottom<=height, 'julehilsen '+Math.round(g.width)+' px bred');
+  } else {
+    paintCheck(issues, decoded(p.querySelector('.new-year-scene')) && decoded(p.querySelector('.new-year-ball')), 'nyttårsmotiv og ligaball');
+    paintCheck(issues, p.querySelector('[data-field=admission]').hidden, 'gratis inngang på feil kamp');
+  }
+  return issues;
+}
+function fit(frame) {
+  const scale=Math.min(preview.clientWidth/frame.width, (window.innerHeight-195)/frame.height, 1);
+  frame.style.transform='scale('+scale+')';preview.style.height=(frame.height*scale)+'px';
+}
+function selectFrame(){
+  const team=teams[document.querySelector('#team').selectedIndex];
+  const mode=document.querySelector('#mode').selectedIndex===0?1:0;
+  const active=frames[document.querySelector('#size').selectedIndex*2+mode];
+  if(!active)return;
+  frames.forEach(f=>f.style.display=f===active?'block':'none');
+  active.contentDocument.querySelector('#screen').setAttribute('data-proof-team',team);
+  fit(active);
+}
+async function run(){
+  const report=[];
+  for(const [width,height] of sizes)for(const mode of [0,1]){
+    const f=document.createElement('iframe');f.width=width;f.height=height;f.title='Kontrollert kampplakat';
+    const ready=new Promise(done=>f.onload=done);f.srcdoc=pages[mode];preview.appendChild(f);await ready;
+    await f.contentDocument.fonts.ready;
+    const rule=f.contentDocument.createElement('style');
+    rule.textContent='#screen[data-proof-team] .poster{visibility:hidden!important}#screen[data-proof-team=herrer] #herrer,#screen[data-proof-team=damer] #damer{visibility:visible!important}';
+    f.contentDocument.head.appendChild(rule);
+    for(const team of teams){
+      f.contentDocument.querySelector('#screen').setAttribute('data-proof-team',team);
+      const issues=inspect(f.contentWindow, team, width, height);
+      if(issues.length)report.push(width+'×'+height+' '+team+' '+(mode?'begrenset':'vanlig')+' – '+issues.join(', '));
+    }
+    frames.push(f);f.style.display='none';
+  }
+  selectFrame();result.textContent=report.length?report.join('\n'):'Bestått for begge lag i tre skjermformater, med vanlig og begrenset nettleserstøtte.';
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=selectFrame);window.onresize=selectFrame;
+run().catch(e=>result.textContent='Kontrollen feilet. '+e);
+</script></html>

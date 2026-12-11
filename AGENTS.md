@@ -11,3 +11,9 @@ Når et portrett byttes, kontroller utsnittet mot det nye bildet og se begge spi
 Hent alle klubb-, liga-, forbunds- og øvrige logoer fra FILs Logobank. Bruk bankens variant for mørk bakgrunn der den finnes. Vis klubblogoene stort, rett forfra og med gjennomsiktig bakgrunn.
 
 Når en nødvendig logo mangler, bestill den hos Logobanken. Kontroller først om samme forespørsel allerede er registrert. Vis navnet som tekst til Logobanken leverer logoen. Kampdata, eksterne nettsteder og lokale filer fra andre prosjekter kan ikke brukes som logokilde.
+
+## Kontroll før publisering til arenaskjermer
+
+Bygg den ferdige kampplakatsiden og kjør `python3 check_screen.py docs/kampplakater.html /tmp/fil-arenakontroll.html` fra prosjektmappen. Åpne kontrollfilen i nettleseren. Den viser begge lag i 1920 × 960, 1280 × 720 og 1080 × 1440, også med begrenset CSS-støtte og uten nett. Kontroller bakgrunn, ligaball, kamptekst, portretter, logoer og mellomrommet mellom tid og dato. Når kamputvalget eller motivet endres, tilpass testens kampuke og forventede kampdata.
+
+Etter publisering kontrolleres klubbens faste nettadresse. Oppgi hva som er testet i nettleseren, og om det finnes en egen bekreftelse fra den fysiske skjermen.
