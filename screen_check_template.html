@@ -27,6 +27,10 @@ function inspect(w, team, width, height) {
   paintCheck(issues, name===(team==='herrer'?'ØIF Arendal':'Tertnes'), 'motstander');
   const photos=Array.from(p.querySelectorAll('.portrait img,.crest img'));
   paintCheck(issues, photos.length===4 && photos.every(i=>decoded(i)&&bounds(i).width>0), 'portretter eller logoer');
+  const leagueLogo=p.querySelector('[data-field=leagueLogo]');
+  paintCheck(issues, decoded(leagueLogo) && !leagueLogo.hidden &&
+    leagueLogo.alt.indexOf('Elkjøp-ligaen')===0 && bounds(leagueLogo).width>0,
+    'Elkjøp-ligaens skjermlogo');
   const time=bounds(p.querySelector('.start-time')), date=bounds(p.querySelector('.place-date'));
   const gap=Math.round(date.left-time.right);
   paintCheck(issues, gap>=width*.012, 'avstand tid/dato '+gap+' px');
