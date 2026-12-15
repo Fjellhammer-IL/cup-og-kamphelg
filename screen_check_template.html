@@ -23,32 +23,30 @@ function decoded(img){return img && img.complete && img.naturalWidth > 0}
 function paintCheck(issues, ok, what){if(!ok) issues.push(what)}
 function inspect(w, team, width, height) {
   const p=w.document.getElementById(team), issues=[];
-  const name=p.querySelector('[data-field=awayName]').textContent;
-  paintCheck(issues, name===(team==='herrer'?'ØIF Arendal':'Tertnes'), 'motstander');
+  const el=sel=>p.querySelector(sel), doc=w.document, stage=doc.getElementById('screen');
+  const label=el('[data-field=awayName]');
+  paintCheck(issues,label.textContent===(team==='herrer'?'Kristiansand':'Tertnes'),'motstander');
+  paintCheck(issues,el('[data-field=day]').textContent===(team==='herrer'?'Onsdag 3. februar':'Søndag 10. januar'),'dato');
+  paintCheck(issues,el('[data-field=time]').textContent==='18:00','tid');
   const photos=Array.from(p.querySelectorAll('.portrait img,.crest img'));
-  paintCheck(issues, photos.length===4 && photos.every(i=>decoded(i)&&bounds(i).width>0), 'portretter eller logoer');
-  const leagueLogo=p.querySelector('[data-field=leagueLogo]');
-  paintCheck(issues, decoded(leagueLogo) && !leagueLogo.hidden &&
-    leagueLogo.alt.indexOf('Elkjøp-ligaen')===0 && bounds(leagueLogo).width>0,
-    'Elkjøp-ligaens skjermlogo');
-  const time=bounds(p.querySelector('.start-time')), date=bounds(p.querySelector('.place-date'));
-  const gap=Math.round(date.left-time.right);
-  paintCheck(issues, gap>=width*.012, 'avstand tid/dato '+gap+' px');
-  if(team==='herrer') {
-    const scene=p.querySelector('.spruce-scene'), img=scene.querySelector('img');
-    const greeting=p.querySelector('[data-field=admission]');
-    const g=bounds(greeting), tree=bounds(scene);
-    paintCheck(issues, tree.width>width*.9 && tree.height>height*.6, 'granbar '+Math.round(tree.width)+' × '+Math.round(tree.height));
-    paintCheck(issues, decoded(img), 'fotografi med hengende ligaball');
-    if(img){
-      const b=bounds(img), x=b.left+b.width*.176, y=b.top+b.height*.623;
-      paintCheck(issues, x>0 && x<width && y>0 && y<height, 'ligaball utenfor flaten');
-    }
-    paintCheck(issues, decoded(greeting) && !greeting.hidden && g.width>width*.21 && g.top>=0 && g.right<=width && g.bottom<=height, 'julehilsen '+Math.round(g.width)+' px bred');
-  } else {
-    paintCheck(issues, decoded(p.querySelector('.new-year-scene')) && decoded(p.querySelector('.new-year-ball')), 'nyttårsmotiv og ligaball');
-    paintCheck(issues, p.querySelector('[data-field=admission]').hidden, 'gratis inngang på feil kamp');
+  paintCheck(issues,photos.length===4 && photos.every(i=>decoded(i)&&bounds(i).width>0),'portretter og klubbmerker');
+  const leagueLogo=el('[data-field=leagueLogo]');
+  paintCheck(issues,decoded(leagueLogo)&&!leagueLogo.hidden&&bounds(leagueLogo).width>0,'liga');
+  paintCheck(issues,decoded(doc.getElementById('concrete'))&&doc.getElementById('concrete').naturalWidth===1920,'betong');
+  paintCheck(issues,!el('.new-year-ball,.holiday-admission,.spruce-scene') && !Array.from(p.querySelectorAll('img')).some(e=>/ball/.test(e.alt)),'tidligere motiv');
+  paintCheck(issues,stage.dataset.format==='1920x960'&&Math.abs(bounds(stage).width-width)<1,'skjermbredde');
+  if(width===1920)paintCheck(issues,stage.offsetWidth===1920&&stage.offsetHeight===960,'originalformat');
+  const t=bounds(el('.start-time')),d=bounds(el('.place-date'));
+  paintCheck(issues, t.left-d.right>width*.012,'mellomrom mellom dato og tid');
+  for(const sel of ['.match-info','.venue','.competition','.eyebrow','.badges','.matchup']){
+    const b=bounds(el(sel));
+    paintCheck(issues,b.top>=0 && b.bottom<=height+1 && b.left>=-1 && b.right<=width+1,sel+' går utenfor flaten')
   }
+  for(const sel of ['.matchup h2','[data-field=awayName]','[data-field=day]','.start-time','.venue']){
+    const e=el(sel);
+    paintCheck(issues,e.scrollWidth<=e.clientWidth+1,sel+' for bred');
+  }
+  for(const i of photos.slice(0,2))paintCheck(issues,bounds(i).top>0,'hode avskåret');
   return issues;
 }
 function fit(frame) {
